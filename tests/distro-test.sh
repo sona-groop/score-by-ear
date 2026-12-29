@@ -22,7 +22,8 @@ su - t -c '
   cd /tmp && tar xzf /dist/ScoreByEar-Linux.tar.gz
   Xvfb :5 -screen 0 1024x768x24 -nolisten tcp >/dev/null 2>&1 & sleep 2
   export DISPLAY=:5 NO_AT_BRIDGE=1 BP_SILENT=1 BP_SELFTEST=1
-  dbus-run-session -- ./ScoreByEar/score-by-ear 2>&1 | grep -E \"SELFTEST|Error|error:|Installing|Installed|missing\" | grep -v Gtk-WARNING
+  dbus-run-session -- ./ScoreByEar/score-by-ear 2>&1 | grep -E \"SELFTEST|Error|error:|Installing|Installed|missing\" | grep -v Gtk-WARNING | tee /tmp/said
   echo \"menu entry: \$(ls ~/.local/share/applications)\"
+  grep -q \"SELFTEST OK\" /tmp/said || { echo \"NOT OK: the app did not pass its self-test\"; exit 1; }
 '
 "

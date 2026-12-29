@@ -6,8 +6,16 @@ For Windows, Linux and Android, and it also runs in a web browser.
 
 ## What it does
 
-- **Write** notes, chords, rests, dots, triplets, ties and slurs, with two voices on every staff.
-- **34 instruments**, from piano, guitar and singers to strings, woodwinds and brass. Clarinets, trumpets and
+- **Write** notes, chords, rests, dots, ties and slurs, with two voices on every staff.
+- **Rhythm**: notes from a double whole note down to a hundred twenty-eighth, up to three dots, any tuplet, tuplets
+  inside tuplets, grace notes, tremolo, beams of your own, and cross, diamond, triangle and slash note heads.
+- **Time**: any time signature, such as 11/16 or 3+2+2/8, common time and cut time. One staff can have a time of its
+  own, with its own bar lines or stretched to the bar, so 3/4 can go against 4/4.
+- **Theory**: names every note, interval and chord in its key, with Roman numerals. Reads the harmony of a whole
+  score, finds the key, checks for parallel fifths and octaves, writes scales and chords, knows the old modes, and
+  turns melodies backwards or upside down.
+- **Tempo**: a beat of any note, slowly faster and slower, and a new speed made from the old one.
+- **36 instruments**, from piano, guitar and singers to strings, woodwinds, brass, a drum set and a rhythm line. Clarinets, trumpets and
   others are printed with the notes their players read.
 - **Signs**: staccato, accents, fermatas, trills, bowings, dynamics, getting louder and softer, tempo, repeats,
   first and second endings, D.C., D.S., coda, and rehearsal marks.
@@ -19,17 +27,17 @@ For Windows, Linux and Android, and it also runs in a web browser.
 - **Trade scores with Sibelius** and others, such as MuseScore, Finale and Dorico: open and save MusicXML.
 - **Save** as MIDI, or as a 24-bit WAV sound file.
 
-Three old songs are there to look at and try things on.
+Three old songs and a study in two times are there to look at and try things on.
 
 ## The most important keys
 
 - C, D, E, F, G, A, B: write a note. 0: a rest. 1 to 6: from a thirty-second to a whole note. Period: a dot.
 - Up, Down: one step. With Control: an octave. With Control Shift: half a step. 7, 8, 9: natural, sharp, flat.
-- Shift with 2 to 8, or with a letter: add a note to the chord. Control 3: triplet. J: tie. S: slur.
+- Shift with 2 to 8, or with a letter: add a note to the chord. Control 3: triplet, and Control 2 to 9 the other tuplets. J: tie. S: slur.
 - Left, Right: note by note. With Control: bar by bar. Page Up, Page Down: other staffs. N: go to a bar.
 - Shift with the arrows: choose. Control C, X, V, Z, Y: copy, cut, paste, undo, and do again. R: repeat.
 - Space: play from here, or stop. P: from the start. V: read this bar. W: where am I. U: what sounds here.
-- M: marks. Y: dynamics. L: bars and repeats. K: key. T: time. I: instruments. Control L: words to sing.
+- M: marks. Y: dynamics. L: bars and repeats. K: key. T: time. Shift R: rhythm. Shift T: tempo. Z: theory. I: instruments. Control L: words to sing.
 - Control S: print and save. Control O: my scores, and open a file.
 
 F1 is help, with all keys. On a phone, use the buttons below the notes.
@@ -40,8 +48,8 @@ In Sibelius, choose File, Export, MusicXML. Then open that file in My scores. Th
 here, and open that file in Sibelius. Files that end in `.sib` can only be opened by Sibelius itself. When a
 file has something that Score by Ear does not know, it says what it left out.
 
-This version does not have a drum staff, grace notes, more than two voices on one staff, or clefs that change in
-the middle of a piece.
+This version does not have more than two voices on one staff, clefs that change in the middle of a piece, quarter
+tones, tremolo between two notes, or third endings.
 
 ## What speaks
 

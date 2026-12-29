@@ -100,7 +100,7 @@ D=$DATA/score-by-ear-program
 say "Installing into $D."
 rm -rf "$D.new"
 mkdir -p "$D.new/www" "$D.new/linux" "$BIN" "$DATA/applications" "$DATA/icons/hicolor/scalable/apps"
-cp "$SRC"/www/{glyphs,music,synth,engrave,xml,library,score}.js "$SRC"/www/OFL.txt "$D.new/www/"
+cp "$SRC"/www/{glyphs,music,theory,synth,engrave,xml,library,score}.js "$SRC"/www/OFL.txt "$D.new/www/"
 cp "$SRC"/linux/main.js "$SRC"/linux/speak_helper.py "$SRC"/linux/app_voices.py "$D.new/linux/"
 cp "$SRC/LICENSE" "$D.new/"
 rm -rf "$D"; mv "$D.new" "$D"
