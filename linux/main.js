@@ -232,7 +232,9 @@ class Win {
       const o = JSON.stringify(it.options); if (n.o !== o) { n.o = o; n.f.remove_all(); for (const [id, text] of it.options) n.f.append(String(id), text); }
       n.f.set_active_id(String(it.value));
       // Ask for the list's accessible parts now, so a screen reader hears its first entry (Sona's LESSONS.md).
-      try { const pa = n.f.get_popup_accessible(), menu = pa && pa.get_widget ? pa.get_widget() : null; if (menu) { menu.get_accessible(); menu.get_children().forEach(c => c.get_accessible()); } } catch (e) { /* older GTK */ }
+      try { const pa = n.f.get_popup_accessible(), menu = pa && pa.get_widget ? pa.get_widget() : null; if (menu) { menu.get_accessible(); menu.get_children().forEach((c, k) => { c.get_accessible();
+        // Without a screen reader, the app voice says each entry of the open list.
+        if (!c._heard && it.options[k]) { c._heard = true; c.connect("select", () => { if (this.mode() === "voice" && !this.filling && menu.get_mapped()) this.speak(it.options[k][1], true); }); } }); } } catch (e) { /* older GTK */ }
     } else if (it.t === "zone") { this.name(n.w, it.label); this.fillZone(this.zones[it.id], it); }
     this.filling = false;
   }

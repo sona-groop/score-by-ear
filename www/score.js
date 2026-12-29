@@ -5,7 +5,7 @@
 var SB = (function () {
 "use strict";
 var node = typeof SBM === "undefined", M = node ? require("./music.js") : SBM, Y = node ? require("./synth.js") : SBY, L = node ? require("./library.js") : SBL, X = node ? require("./xml.js") : SBX, E = node ? require("./engrave.js") : SBE;
-var VERSION = "1.0.0", NAME = "Score by Ear", UNDO = 200;
+var VERSION = "1.0.1", NAME = "Score by Ear", UNDO = 200;
 var clone = M.clone, clamp = M.clamp, cap = function (s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }, plural = function (n, w) { return n + " " + w + (n === 1 ? "" : "s"); };
 var DEFAULTS = { talk: "auto", rate: 1, preview: true, detail: "normal", duck: true, volume: 80, ui: true, picture: true, large: false, contrast: false, click: false, count: false, paper: "letter" };
 var B = function (label, act, key, main, desc) { return { t: "button", label: (key ? key.toUpperCase() + ". " : "") + label, act: act, key: key || null, main: !!main, desc: desc || null }; }, T = function (text) { return { t: "text", text: text }; };

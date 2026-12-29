@@ -65,7 +65,7 @@ Every release has:
 
 `node tests/test_core.js` checks writing, copy and paste, undo, the order of repeats, every instrument, and the
 MusicXML, MIDI, WAV and PDF files, on the examples and on many random scores. The other files in `tests` run the
-windows on a hidden screen, and the Linux download on each Linux family.
+windows on a hidden screen, listen to what a screen reader gets, and try the Linux download on each Linux family.
 
 Copyright (C) 2026 Carol and Josh (jhdrummer3). GNU AGPL version 3 or later.
 

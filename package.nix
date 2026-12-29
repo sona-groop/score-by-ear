@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation {
   pname = "score-by-ear";
-  version = "1.0.0";
+  version = "1.0.1";
   src = lib.cleanSource ./.;
   nativeBuildInputs = [ wrapGAppsHook3 gobject-introspection ];
   buildInputs = [ gjs gtk3 at-spi2-core gsettings-desktop-schemas
