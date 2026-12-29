@@ -45,8 +45,9 @@ the middle of a piece.
 
 ## What speaks
 
-Your screen reader, or the computer's or phone's own voice, or nothing. Large text, high contrast and a picture
-of the music are there too.
+Your screen reader, or the computer's or phone's own voice, or nothing. It is made for Linda and Orca on Linux,
+NVDA, JAWS and Narrator on Windows, and TalkBack on Android. Large text, high contrast and a picture of the music
+are there too.
 
 Everything is saved by itself, and stays on your device. Score by Ear never uses the internet. It makes all its
 own sounds; there are no recordings in it.
