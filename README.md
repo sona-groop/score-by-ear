@@ -17,8 +17,10 @@ For Windows, Linux and Android, and it also runs in a web browser.
 - **Marching band**: snare line, tenors, bass drum line, cymbal line, front ensemble, flutes, horns and marching
   brass, each with its own staff and sound. Sticking, flams, drags, diddles, buzz rolls and rim shots, all forty
   rudiments written as notes, and an explanation of about a hundred marching words.
+- **Jazz**: scoops, falls, bends, shakes and ghost notes that you hear; progressions such as the blues in any key;
+  scales for every chord; and a walking bass, piano or guitar chords and drums made from your chord symbols.
 - **Tempo**: a beat of any note, slowly faster and slower, and a new speed made from the old one.
-- **65 instruments**, from piano, guitar and singers to strings, woodwinds, brass, mallets, timpani, drums and a whole marching band. Clarinets, trumpets and
+- **71 instruments**, from piano, guitar and singers to strings, woodwinds, brass, mallets, timpani, drums a jazz rhythm section and a whole marching band. Clarinets, trumpets and
   others are printed with the notes their players read.
 - **Signs**: staccato, accents, fermatas, trills, bowings, dynamics, getting louder and softer, tempo, repeats,
   first and second endings, D.C., D.S., coda, and rehearsal marks.
@@ -30,7 +32,7 @@ For Windows, Linux and Android, and it also runs in a web browser.
 - **Trade scores with Sibelius** and others, such as MuseScore, Finale and Dorico: open and save MusicXML.
 - **Save** as MIDI, or as a 24-bit WAV sound file.
 
-Three old songs, a study in two times and a street beat for a drumline are there to look at and try things on.
+Three old songs, a study in two times, a street beat for a drumline and a blues for a jazz quartet are there to look at and try things on.
 
 ## The most important keys
 
@@ -40,7 +42,7 @@ Three old songs, a study in two times and a street beat for a drumline are there
 - Left, Right: note by note. With Control: bar by bar. Page Up, Page Down: other staffs. N: go to a bar.
 - Shift with the arrows: choose. Control C, X, V, Z, Y: copy, cut, paste, undo, and do again. R: repeat.
 - Space: play from here, or stop. P: from the start. V: read this bar. W: where am I. U: what sounds here.
-- M: marks. Y: dynamics. L: bars and repeats. K: key. T: time. Shift R: rhythm. Shift T: tempo. Z: theory. Shift M: marching band.
+- M: marks. Y: dynamics. L: bars and repeats. K: key. T: time. Shift R: rhythm. Shift T: tempo. Z: theory. Shift M: marching band. Shift J: jazz.
   I: instruments. Control L: words to sing.
 - Control S: print and save. Control O: my scores, and open a file.
 

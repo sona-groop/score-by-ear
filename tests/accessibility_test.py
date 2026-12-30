@@ -70,7 +70,7 @@ for k, want in STEPS:
     if want is None: continue
     must(h is not None, k + " says nothing"); must(h is None or want in h[1], "%s should say %s, and says %s" % (k, want, h)); must(len(set(heard)) <= 1, "%s is heard as different things: %s" % (k, heard))   # GTK itself sends each one twice
 # Every page: a title, a place to be, and a name on everything that can have the focus; Tab reaches all of it
-PAGES = [("i", "Instruments"), ("k", "Key"), ("t", "Time"), ("shift+r", "Rhythm"), ("shift+t", "Tempo"), ("z", "Theory"), ("shift+m", "Marching"), ("m", "Marks"), ("y", "Dynamics"), ("l", "Bar"), ("n", "Go to"), ("q", "Clef"), ("ctrl+l", "Words"), ("ctrl+k", "Chord"), ("ctrl+t", "Words"), ("ctrl+shift+t", "Transpose"), ("ctrl+s", "Print"), ("ctrl+o", "My scores"), ("ctrl+n", "New"), ("F1", "Help")]
+PAGES = [("i", "Instruments"), ("k", "Key"), ("t", "Time"), ("shift+r", "Rhythm"), ("shift+t", "Tempo"), ("z", "Theory"), ("shift+m", "Marching"), ("shift+j", "Jazz"), ("m", "Marks"), ("y", "Dynamics"), ("l", "Bar"), ("n", "Go to"), ("q", "Clef"), ("ctrl+l", "Words"), ("ctrl+k", "Chord"), ("ctrl+t", "Words"), ("ctrl+shift+t", "Transpose"), ("ctrl+s", "Print"), ("ctrl+o", "My scores"), ("ctrl+n", "New"), ("F1", "Help")]
 for k, title in PAGES:
     press("ctrl+Home"); h = press(k, 0.5); f = frame()
     if h and h[0] == "combo box": must(", " in h[1] and not h[1].endswith(", "), "%s: the list does not say what is chosen: %s" % (k, h))
