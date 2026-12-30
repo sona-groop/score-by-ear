@@ -1,0 +1,10 @@
+# Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Name=Score by Ear
+Comment=Write sheet music by ear: every note, chord and mark is spoken, and it plays, prints and trades scores with other programs.
+Exec=score-by-ear
+Icon=org.sona.ScoreByEar
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+Keywords=music;score;notation;sheet music;composer;notes;MusicXML;MIDI;accessible;blind;

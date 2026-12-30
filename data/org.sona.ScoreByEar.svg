@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Score by Ear</title>
+  <!-- Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#0f4a54"/>
+  <g stroke="#f4f1e4" stroke-width="5" stroke-linecap="round"><path d="M34 76H222M34 102H222M34 128H222M34 154H222M34 180H222"/></g>
+  <g fill="#ffb84d"><ellipse cx="92" cy="178" rx="24" ry="18" transform="rotate(-20 92 178)"/><ellipse cx="172" cy="154" rx="24" ry="18" transform="rotate(-20 172 154)"/>
+  <path d="M106 80h9v96h-9zM186 56h9v96h-9zM106 80L195 56V82L106 106z"/></g>
+</svg>

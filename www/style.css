@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Score by Ear. Copyright (C) 2026 Carol and Josh (jhdrummer3). */
+:root { --bg: #f3f7f7; --fg: #10262b; --card: #fff; --line: #0f5c66; --focus: #d5eef0; --ring: #b3400a; --soft: #41585d; --pick: #ffe2a8; }
+* { box-sizing: border-box; }
+html { font-size: 112.5%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; }
+body.big { font-size: 140%; }
+main { max-width: 60rem; margin: 0 auto; padding: 1rem 1rem 6rem; }
+h1 { font-size: 1.9rem; margin: 0.3rem 0 0.4rem; }
+h1:focus { outline: none; }
+p { margin: 0.3rem 0 0.6rem; }
+button, select, input { font: inherit; color: inherit; }
+button { background: var(--card); color: var(--fg); border: 2px solid var(--line); border-radius: 0.7rem; cursor: pointer; min-height: 3rem; }
+button:hover { background: var(--focus); }
+:focus-visible { outline: 4px solid var(--ring); outline-offset: 2px; }
+.item { display: block; width: 100%; text-align: left; margin: 0.4rem 0; padding: 0.7rem 1rem; }
+.main { font-weight: 700; background: var(--line); color: #fff; }
+.main:hover { color: var(--fg); }
+.zone { display: grid; gap: 0.5rem; margin: 0.7rem 0; }
+.zone.w8 { grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); }
+.zone.w6 { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+.zone.w12 { grid-template-columns: repeat(12, minmax(1.5rem, 1fr)); gap: 0.2rem; }
+.zone.w1 { grid-template-columns: 1fr; }
+.cell { padding: 0.5rem 0.4rem; min-height: 4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-wrap: anywhere; }
+.cell b { font-size: 1.35rem; line-height: 1.2; }
+.cell span { font-size: 0.85rem; color: var(--soft); }
+.w1 .cell { align-items: flex-start; padding: 0.5rem 1rem; }
+.w1 .cell b { font-size: 1.05rem; }
+.w12 .cell { padding: 0.4rem 0; }
+.w12 .cell b { font-size: 0.95rem; }
+.cell.black { background: #24363a; color: #fff; }
+.cell.sel { background: var(--pick); color: #10262b; border-width: 4px; }
+.cell.now { box-shadow: inset 0 -0.5rem 0 var(--ring); }
+.row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
+.row button { padding: 0.4rem 0.8rem; }
+.entry { margin: 0.7rem 0; }
+.entry label { display: block; font-weight: 600; margin-bottom: 0.2rem; }
+select, .entry input { width: 100%; padding: 0.6rem; border: 2px solid var(--line); border-radius: 0.6rem; background: var(--card); color: var(--fg); }
+.check { display: flex; gap: 0.7rem; align-items: center; margin: 0.4rem 0; padding: 0.3rem 0.2rem; }
+.check input { width: 1.6rem; height: 1.6rem; flex: none; }
+#status { position: fixed; bottom: 0; left: 0; right: 0; margin: 0; padding: 0.6rem 1rem; background: #d3e6e8; border-top: 2px solid var(--line); min-height: 2.7rem; }
+body.contrast { --bg: #000; --fg: #fff; --card: #000; --line: #ffde00; --focus: #333; --ring: #00e5ff; --soft: #ddd; --pick: #ffde00; }
+body.contrast #status { background: #111; }
+body.contrast .main { background: #ffde00; color: #000; }
+body.contrast .cell.sel { color: #000; } body.contrast .cell.sel span { color: #000; }
+
+#music { display: block; border-radius: 0.5rem; margin: 0.4rem 0; }

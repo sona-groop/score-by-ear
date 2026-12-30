@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later. Score by Ear. Copyright (C) 2026 Carol and Josh (jhdrummer3). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self'">
+<title>YouTube player - Score by Ear</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="main">
+<h1>YouTube player</h1>
+<p id="status" role="status" aria-live="polite">Loading the video.</p>
+<div id="buttons"></div>
+<p id="part">No part is chosen.</p>
+<p><a id="link" href="https://www.youtube.com/" target="_blank" rel="noopener">Open this video on YouTube itself</a></p>
+<div id="player"></div>
+<p>The letters work everywhere on this page, but not inside the video. YouTube shows its own advertisements there.</p>
+</main>
+<script src="tube.js"></script>
+</body>
+</html>
