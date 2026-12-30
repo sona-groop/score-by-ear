@@ -4,7 +4,7 @@
 # Runs the Linux app's self-test on a hidden screen (Xvfb), with its own home, config and runtime folders
 # and its own D-Bus session. It never touches the real desktop, screen reader or accessibility
 # bus. The music really plays, into a silent output.
-#   nix-shell -p gjs gtk3 gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good xvfb dbus gobject-introspection --run 'bash tests/run-private-display-test.sh'
+#   nix-shell -p gjs gtk3 gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good gst_all_1.gst-libav xvfb dbus gobject-introspection --run 'bash tests/run-private-display-test.sh'
 set -euo pipefail
 echo 900 > /proc/self/oom_score_adj 2>/dev/null || true   # if memory runs out, this test stops first, not the screen reader
 cd "$(dirname "$0")/.."

@@ -4,7 +4,7 @@
 # Checks what a screen reader gets from the Linux window: real key presses on a hidden screen (Xvfb), and a
 # listener on an accessibility bus of its own. It has its own home and runtime folders and its own D-Bus session,
 # makes no sound, and never touches the real desktop, screen reader or accessibility bus.
-#   nix-shell -p gjs gtk3 gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good xvfb xdotool dbus gobject-introspection at-spi2-core python3 python3Packages.pygobject3 --run 'bash tests/accessibility-test.sh'
+#   nix-shell -p gjs gtk3 gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good gst_all_1.gst-libav xvfb xdotool dbus gobject-introspection at-spi2-core python3 python3Packages.pygobject3 --run 'bash tests/accessibility-test.sh'
 set -euo pipefail
 echo 900 > /proc/self/oom_score_adj 2>/dev/null || true   # if memory runs out, this test stops first, not the screen reader
 cd "$(dirname "$0")/.."

@@ -5,17 +5,17 @@
 
 stdenv.mkDerivation {
   pname = "score-by-ear";
-  version = "1.3.0";
+  version = "1.4.0";
   src = lib.cleanSource ./.;
   nativeBuildInputs = [ wrapGAppsHook3 gobject-introspection ];
   buildInputs = [ gjs gtk3 at-spi2-core gsettings-desktop-schemas
-    gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good ];
+    gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-good gst_all_1.gst-libav ];
   dontBuild = true;
   installPhase = ''
     runHook preInstall
     d=$out/share/score-by-ear
     mkdir -p $d/www $d/linux $out/bin
-    cp www/glyphs.js www/music.js www/theory.js www/march.js www/jazz.js www/synth.js www/engrave.js www/xml.js www/library.js www/score.js www/OFL.txt $d/www/
+    cp www/glyphs.js www/music.js www/theory.js www/march.js www/jazz.js www/listen.js www/tube.html www/tube.js www/style.css www/synth.js www/engrave.js www/xml.js www/library.js www/score.js www/OFL.txt $d/www/
     cp linux/main.js linux/speak_helper.py linux/app_voices.py $d/linux/
     cat > $out/bin/score-by-ear <<SH
     #!${stdenv.shell}

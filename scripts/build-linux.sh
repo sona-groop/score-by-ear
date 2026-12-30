@@ -54,7 +54,7 @@ if command -v nix-build >/dev/null && [ -z "${BP_NO_NIX:-}" ]; then
 fi
 
 gi_ok() {
-  gjs -c 'imports.gi.versions.Gtk = "3.0"; imports.gi.Gtk; imports.gi.versions.Gst = "1.0"; imports.gi.Gst;' >/dev/null 2>&1
+  gjs -c 'imports.gi.versions.Gtk = "3.0"; imports.gi.Gtk; imports.gi.versions.Gst = "1.0"; const G = imports.gi.Gst; G.init(null); if (!G.ElementFactory.find("avdec_aac")) throw new Error("no AAC");' >/dev/null 2>&1
 }
 needs_packages() {
   command -v gjs >/dev/null 2>&1 && gi_ok && command -v python3 >/dev/null 2>&1 && return 1
@@ -65,9 +65,9 @@ needs_packages() {
 if needs_packages; then
   family=$( [ -r /etc/os-release ] && . /etc/os-release; echo " ${ID:-} ${ID_LIKE:-} " )
   case $family in
-    *" arch "*) pm="pacman -Sy --needed --noconfirm"; pkgs="gjs gtk3 gst-plugins-base gst-plugins-good python espeak-ng speech-dispatcher" ;;
-    *" debian "*|*" ubuntu "*) pm="apt-get install -y"; pkgs="gjs gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good python3 espeak-ng speech-dispatcher" ;;
-    *" fedora "*|*" rhel "*) pm="dnf install -y"; pkgs="gjs gtk3 gstreamer1-plugins-base gstreamer1-plugins-good python3 espeak-ng speech-dispatcher" ;;
+    *" arch "*) pm="pacman -Sy --needed --noconfirm"; pkgs="gjs gtk3 gst-plugins-base gst-plugins-good gst-libav python espeak-ng speech-dispatcher" ;;
+    *" debian "*|*" ubuntu "*) pm="apt-get install -y"; pkgs="gjs gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav python3 espeak-ng speech-dispatcher" ;;
+    *" fedora "*|*" rhel "*) pm="dnf install -y"; pkgs="gjs gtk3 gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav python3 espeak-ng speech-dispatcher" ;;
     *) pm="" ;;
   esac
   if [ -n "$pm" ]; then
@@ -89,9 +89,9 @@ gjs -c 'imports.gi.versions.Gst = "1.0"; imports.gi.Gst;' 2>/dev/null || missing
 command -v python3 >/dev/null || missing+=("python3 (for the app voice)")
 if [ ${#missing[@]} -gt 0 ]; then
   say "These are missing: ${missing[*]}"
-  say "On Debian or Ubuntu: sudo apt install gjs gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good python3 espeak-ng speech-dispatcher"
-  say "On Fedora: sudo dnf install gjs gtk3 gstreamer1-plugins-good python3 espeak-ng speech-dispatcher"
-  say "On Arch: sudo pacman -S gjs gtk3 gst-plugins-good python espeak-ng speech-dispatcher"
+  say "On Debian or Ubuntu: sudo apt install gjs gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gstreamer1.0-plugins-good gstreamer1.0-libav python3 espeak-ng speech-dispatcher"
+  say "On Fedora: sudo dnf install gjs gtk3 gstreamer1-plugins-good gstreamer1-plugin-libav python3 espeak-ng speech-dispatcher"
+  say "On Arch: sudo pacman -S gjs gtk3 gst-plugins-good gst-libav python espeak-ng speech-dispatcher"
   die "install them, then run this script again."
 fi
 command -v espeak-ng >/dev/null || command -v spd-say >/dev/null || say "Note: no computer voice found. Install espeak-ng or speech-dispatcher to hear the app's short messages."
@@ -100,7 +100,7 @@ D=$DATA/score-by-ear-program
 say "Installing into $D."
 rm -rf "$D.new"
 mkdir -p "$D.new/www" "$D.new/linux" "$BIN" "$DATA/applications" "$DATA/icons/hicolor/scalable/apps"
-cp "$SRC"/www/{glyphs,music,theory,march,jazz,synth,engrave,xml,library,score}.js "$SRC"/www/OFL.txt "$D.new/www/"
+cp "$SRC"/www/{glyphs,music,theory,march,jazz,listen,synth,engrave,xml,library,score}.js "$SRC"/www/{OFL.txt,tube.html,tube.js,style.css} "$D.new/www/"
 cp "$SRC"/linux/main.js "$SRC"/linux/speak_helper.py "$SRC"/linux/app_voices.py "$D.new/linux/"
 cp "$SRC/LICENSE" "$D.new/"
 rm -rf "$D"; mv "$D.new" "$D"

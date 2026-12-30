@@ -1,7 +1,7 @@
 /*
  * Score by Ear for Android. Shows the app (assets/www) in a WebView and connects it to Android: the phone's
  * own voice, TalkBack, saving and opening files where you choose, and the Back button.
- * The app needs no internet and asks for no permissions.
+ * Only the page with the YouTube player uses the internet. The app asks for no permissions.
  * Copyright (C) 2026 Carol and Josh (jhdrummer3). GNU AGPL v3 or later.
  */
 package com.carolweeks.scorebyear;
@@ -38,6 +38,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private static final String START = "https://" + HOST + "/www/index.html";
 
     private WebView web;
+    private volatile boolean tube = false;
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
     private static final int SAVE = 7;
@@ -48,6 +49,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String lateWord = null;
     private static final int OPEN = 8;
     private int opening = 0;
+    // A sound file is big: it is copied here, and the page fetches it from the address /song.
+    private boolean sound = false;
+    private File songFile() { return new File(getCacheDir(), "song.tmp"); }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -65,7 +69,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         web.addJavascriptInterface(new Bridge(), "AppNative");
         setContentView(web);
         tts = new TextToSpeech(this, this);
-        if (state != null) { saving = state.getInt("saving", 0); opening = state.getInt("opening", 0); late = saving != 0 || opening != 0; }
+        if (state != null) { saving = state.getInt("saving", 0); opening = state.getInt("opening", 0); sound = state.getBoolean("sound", false); late = saving != 0 || opening != 0; }
         if (state == null || web.restoreState(state) == null) web.loadUrl(START);
     }
 
@@ -102,6 +106,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             String name = "Score";
             try (android.database.Cursor c = getContentResolver().query(from, new String[] { android.provider.OpenableColumns.DISPLAY_NAME }, null, null, null)) { if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0); } catch (Exception e) { /* it has no name */ }
             try (InputStream in = getContentResolver().openInputStream(from)) {
+                if (sound) {
+                    long all = 0; byte[] c = new byte[65536]; int k; try (OutputStream to = new FileOutputStream(songFile())) { while ((k = in.read(c)) > 0) { to.write(c, 0, k); all += k; if (all > 200000000L) throw new IOException("too big"); } }
+                    reply(id, true, new JSONObject().put("name", name).put("song", true).toString()); return;
+                }
                 java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(); byte[] b = new byte[65536]; int n;
                 while ((n = in.read(b)) > 0) { out.write(b, 0, n); if (out.size() > 20000000) throw new IOException("too big"); }
                 reply(id, true, new JSONObject().put("name", name).put("data", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).toString());
@@ -110,7 +118,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); out.putInt("saving", saving); out.putInt("opening", opening); }
+    protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); out.putInt("saving", saving); out.putInt("opening", opening); out.putBoolean("sound", sound); }
 
     @Override
     protected void onPause() {
@@ -135,9 +143,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private class AssetClient extends WebViewClient {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+            if (tube && youtube(req.getUrl())) return null;
             if (!HOST.equals(req.getUrl().getHost())) return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, null);
             String path = req.getUrl().getPath();
             if (path == null || path.contains("..")) return null;
+            if ("/song".equals(path)) try { return new WebResourceResponse("application/octet-stream", null, new FileInputStream(songFile())); } catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, null); }
             try {
                 InputStream in = getAssets().open(path.substring(1));
                 return new WebResourceResponse(mime(path), "utf-8", in);
@@ -146,7 +156,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
         }
         @Override
-        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) { return !HOST.equals(req.getUrl().getHost()); }
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+            if (HOST.equals(req.getUrl().getHost())) return false;
+            if (!req.isForMainFrame() && tube && youtube(req.getUrl())) return false;
+            if (tube && req.isForMainFrame() && req.hasGesture() && youtube(req.getUrl())) try { startActivity(new Intent(Intent.ACTION_VIEW, req.getUrl())); } catch (Exception e) { /* no browser */ }
+            return true;
+        }
+        @Override
+        public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) { tube = url != null && url.startsWith("https://" + HOST + "/www/tube.html"); }
+        /** What the YouTube player itself needs, and only on its own page. */
+        private boolean youtube(Uri u) {
+            String h = u.getHost(); if (h == null || !"https".equals(u.getScheme())) return false;
+            for (String d : new String[] { "youtube.com", "youtube-nocookie.com", "ytimg.com", "googlevideo.com", "ggpht.com", "google.com", "gstatic.com", "googleapis.com", "doubleclick.net", "googleusercontent.com" }) if (h.equals(d) || h.endsWith("." + d)) return true;
+            return false;
+        }
         @Override
         public void onPageFinished(WebView view, String url) { loaded = true; sayLate(); }
         private String mime(String p) {
@@ -174,9 +197,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             final JSONObject a;
             try { a = new JSONObject(argsJson == null ? "{}" : argsJson); } catch (Exception e) { reply(id, false, "bad request"); return; }
             switch (method) {
+                case "openSound":
                 case "open": runOnUiThread(() -> {
-                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-                    try { opening = id; startActivityForResult(i, OPEN); } catch (Exception e) { opening = 0; reply(id, false, "no file app"); } }); return;
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"); if ("openSound".equals(method)) i.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "audio/*", "video/*" });
+                    try { opening = id; sound = "openSound".equals(method); startActivityForResult(i, OPEN); } catch (Exception e) { opening = 0; reply(id, false, "no file app"); } }); return;
                 case "saveStart": reply(id, !waitingFile().exists() || waitingFile().delete(), "true"); return;
                 case "saveChunk":
                     try (OutputStream out = new FileOutputStream(waitingFile(), true)) { out.write(Base64.decode(a.optString("data"), Base64.DEFAULT)); reply(id, true, "true"); } catch (Exception e) { reply(id, false, "no room"); }

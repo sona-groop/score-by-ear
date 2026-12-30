@@ -69,7 +69,9 @@ function run(evs, fromRow) {
     if (e.play) playScore(e.play);
     if (e.volume && player.cur) player.cur.g.gain.value = vol();
     if (e.save) setTimeout(() => saveFile(e), 60);
-    if (e.open) openFile();
+    if (e.open === "sound") openSound(); else if (e.open) openFile();
+    if (e.work) setTimeout(() => run(SB.act(G, "work")), 5);
+    if (e.tube) openTube(e.tube);
     if (e.quit) { persist(); host.call("quit", {}).catch(() => {}); }
   }
   if (G.dirty) persist();
@@ -108,6 +110,24 @@ async function openFile() {
   } catch (err) { console.log("open: " + err); f = { error: true }; }
   run(SB.act(G, "opened", f));
 }
+
+// Opening a sound file. The browser inside every system knows MP3, WAV, OGG, FLAC and M4A.
+async function openSound() {
+  let f = null, v = null;
+  try {
+    if (WINDOWS) f = await host.call("openSound", {});
+    else if (ANDROID) f = await fetched(await host.call("openSound", {}));
+    else f = await new Promise(res => { const i = document.createElement("input"); i.type = "file"; i.accept = "audio/*,video/*"; i.addEventListener("change", async () => { const x = i.files[0]; res(x ? { name: x.name, bytes: new Uint8Array(await x.arrayBuffer()) } : null); }); i.addEventListener("cancel", () => res(null)); i.click(); });
+    if (f) v = await decode(f);
+  } catch (err) { console.log("sound file: " + err); v = { error: true }; }
+  run(SB.act(G, "heard", v));
+}
+const fetched = async r => r && r.song ? { name: r.name, bytes: new Uint8Array(await (await fetch("/song")).arrayBuffer()) } : null;
+async function decode(f) {
+  const u = f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes), O = window.OfflineAudioContext || window.webkitOfflineAudioContext; status("Opening " + f.name + "."); const b = await new O(1, 1, SBW.RATE).decodeAudioData(u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)); if (b.duration > SBW.LONGEST) return { error: true, long: true };
+  const n = b.length, o = new Int16Array(n), c = b.numberOfChannels; for (let k = 0; k < c; k++) { const x = b.getChannelData(k); for (let i = 0; i < n; i++) o[i] += Math.max(-1, Math.min(1, x[i])) * 32000 / c; } return { name: f.name, pcm: o };
+}
+function openTube(t) { const to = "tube.html?v=" + t.id + (t.at ? "&t=" + t.at : ""); if (WINDOWS) host.call("tube", t).catch(() => run(SB.act(G, "saved", "Sorry, the web browser could not be opened."))); else if (ANDROID) { persist(); setTimeout(() => { location.href = to; }, 900); } else window.open(to, "_blank", "noopener"); }
 
 // ---- The page. When only something on it changed, only that is changed, so a screen reader stays where it is.
 let shownPv = 0, shownId = "", shape = "", nodes = [];
@@ -179,7 +199,7 @@ function paint(place) {
   cv.width = wide * r; cv.height = p.h * sp * r; cv.style.width = wide + "px"; cv.style.height = p.h * sp + "px"; const c = cv.getContext("2d"), dark = G.S.contrast; c.scale(r * sp, r * sp); c.fillStyle = dark ? "#000" : "#fff"; c.fillRect(0, 0, wide / sp, p.h);
   if (p.mark) { c.fillStyle = dark ? "#7a5f00" : "#ffd98a"; c.fillRect(...p.mark); } c.fillStyle = c.strokeStyle = dark ? "#fff" : "#000"; SBE.draw(p.d, pen(c));
 }
-setInterval(() => { if (!player.cur || !G.playing) { if (playPlace) { playPlace = ""; paint(); } return; } const w = SBY.whereIs(player.cur.R, position()), q = SBM.findIn(SB.score(G), G.st, G.v, w.bar, w.tick), k = w.bar + "." + q.i; if (k !== playPlace) { playPlace = k; paint(q); } }, 100);
+setInterval(() => { if (!player.cur || !G.playing || player.cur.R.song) { if (playPlace) { playPlace = ""; paint(); } return; } const w = SBY.whereIs(player.cur.R, position()), q = SBM.findIn(SB.score(G), G.st, G.v, w.bar, w.tick), k = w.bar + "." + q.i; if (k !== playPlace) { playPlace = k; paint(q); } }, 100);
 window.addEventListener("resize", () => paint());
 
 // ---- Keys
@@ -201,7 +221,7 @@ document.addEventListener("keydown", ev => {
   audio(); const evs = SB.key(G, k, zone); if (evs) { ev.preventDefault(); run(evs); }
 });
 // The phone closed the app while you chose a place or a file; Android finished the work, and this is the answer.
-window.appLate = (ok, data) => { if (/^(yes|no|not saved)$/.test(data)) run(SB.act(G, "saved", !ok ? "Sorry, the file could not be saved." : data === "yes" ? "The file is saved." : "Not saved.")); else { let r = null; try { r = JSON.parse(data); } catch (e) { /* not a file */ } run(SB.act(G, "opened", ok ? unpack(r) : { error: true })); } };
+window.appLate = (ok, data) => { if (/^(yes|no|not saved)$/.test(data)) run(SB.act(G, "saved", !ok ? "Sorry, the file could not be saved." : data === "yes" ? "The file is saved." : "Not saved.")); else { let r = null; try { r = JSON.parse(data); } catch (e) { /* not a file */ } if (ok && r && r.song) { fetched(r).then(decode).catch(() => ({ error: true })).then(v => run(SB.act(G, "heard", v))); return; } run(SB.act(G, "opened", ok ? unpack(r) : { error: true })); } };
 window.appBack = () => { const v = SB.view(G); if (v.back) { act(v.back); return true; } return false; };
 window.appPause = () => { if (G.playing) act("play:here"); };
 
@@ -216,9 +236,10 @@ window.appSelfTest = async () => {
   click(/^Higher/); must(document.activeElement.textContent === "Higher", "the focus stays on the button"); press("Home", { ctrlKey: true }); must(document.querySelector("[data-zone=bar]").contains(document.activeElement), "back on the notes: " + document.activeElement.textContent); press(" "); must(player.cur && G.playing, "plays"); await wait(900); must(position() > 0.4, "it moves: " + position()); must(playPlace, "the picture follows"); press("Enter"); must(!player.cur, "stops there"); must(G.i > 0, "at the place of the music: " + G.i);
   press("t"); must(shownId === "time", "time page"); pick(/^Time/, "3/4"); click(/^U\. Use this time/); must(shownId === "score" && SB.score(G).bars[0].m[0] === 3, "three four"); press("ArrowDown", { code: "x" }); press("l", { ctrlKey: true }); must(shownId === "words", "words page"); document.querySelector("[data-entry=words]").value = "La la-la"; click(/^Put them/); must(/sung: /.test(SBM.describe(SB.score(G).staves[0].bars[G.bar][0][G.i])), "words"); await shot("s3-words");
   act("page:mine"); await shot("s4-mine"); click(/^Example: Twinkle/); must(/Twinkle/.test(SB.score(G).title), "example"); await shot("s5-example"); press("PageDown"); must(/Piano, right hand/.test(label()), "next staff: " + label()); press("u");
-  for (const a of ["inst", "clef", "key", "time", "rhythm", "tempo", "theory", "march", "terms", "jazz", "changes", "rsection", "jterms", "harmony", "check", "roman", "scale", "rework", "marks", "dyn", "text", "chord", "words", "bars", "goto", "transpose", "mix", "details", "new", "export", "settings", "help"]) { act("page:" + a); must(document.querySelectorAll("main button").length, a); await shot("s6-" + a); act("back"); if (shownId !== "score") act("page:score"); }
+  for (const a of ["inst", "clef", "key", "time", "rhythm", "tempo", "theory", "march", "terms", "listen", "ear", "writeout", "jazz", "changes", "rsection", "jterms", "harmony", "check", "roman", "scale", "rework", "marks", "dyn", "text", "chord", "words", "bars", "goto", "transpose", "mix", "details", "new", "export", "settings", "help"]) { act("page:" + a); must(document.querySelectorAll("main button").length, a); await shot("s6-" + a); act("back"); if (shownId !== "score") act("page:score"); }
   act("page:march"); act("march:add"); press("d"); must(/Rim shot, /.test(label()), "a rim shot: " + label()); act("page:march"); click(/^F\. Flam/); must(/flam/.test(label()), "a flam: " + label()); await shot("s6-drumline"); for (let i = 0; i < 3; i++) press("z", { ctrlKey: true }); must(SB.score(G).staves.length === 3, "the drumline is gone again");
-  if (WINDOWS) { act("page:export"); for (const [re, end] of [[/^P\. Sheet/, "pdf"], [/^X\. MusicXML/, "musicxml"], [/^M\. MIDI/, "mid"], [/^W\. Sound/, "wav"]]) { G.saved = ""; click(re); for (let i = 0; i < 100 && !G.saved; i++) await wait(100); must(new RegExp("^Saved as .*\\." + end).test(G.saved || ""), "saved " + end + ": " + G.saved); } act("page:mine"); click(/^F\. Open a MusicXML/); await wait(500); must(SB.score(G).staves.length === 3 && /Twinkle/.test(SB.score(G).title) && G.store.scores.length === 3, "opened again: " + G.note); }
+  { const y = SBY.ready(SBL.EXAMPLES[0][1](), {}), v = await decode({ name: "song.wav", bytes: SBY.wav24(SBY.render(y, 0, 12)) }), many = G.store.scores.length; act("page:listen"); run(SB.act(G, "heard", v)); must(G.song && Math.abs(G.song.secs - 12) < 0.1, "a sound file is opened: " + G.note); act("song:speed", "0.5"); act("song:play"); await wait(900); must(player.cur && position() > 0.3, "the song plays"); act("song:play"); must(!player.cur && G.song.at > 0.1, "it stops at " + G.song.at); act("page:ear"); click(/^F\. The first note/); for (let i = 0; i < 200 && !G.heard; i++) await wait(50); must(/The first note is/.test(G.note), "a hint: " + G.note); act("page:writeout"); click(/^W\. Write it/); for (let i = 0; i < 200 && G.store.scores.length === many; i++) await wait(50); must(G.store.scores.length === many + 1 && G.page === "score", "the song is written: " + G.note); act("page:mine"); act("open:" + (many - 1)); G.store.scores.splice(many); G.dirty = true; act("page:score"); }
+  if (WINDOWS) { act("page:export"); for (const [re, end] of [[/^P\. Sheet/, "pdf"], [/^X\. MusicXML/, "musicxml"], [/^M\. MIDI/, "mid"], [/^W\. Sound/, "wav"]]) { G.saved = ""; click(re); for (let i = 0; i < 100 && !G.saved; i++) await wait(100); must(new RegExp("^Saved as .*\\." + end).test(G.saved || ""), "saved " + end + ": " + G.saved); } G.song = null; act("page:listen"); click(/^F\. Open a sound file/); for (let i = 0; i < 100 && !G.song; i++) await wait(50); must(G.song && G.song.secs > 20 && /Twinkle/.test(G.song.name), "a sound file from the folder: " + G.note); { const u = await host.call("tube", { id: "dQw4w9WgXcQ", at: 5 }); must(/^http:\/\/localhost:\d+\/tube\.html\?v=dQw4w9WgXcQ&t=5$/.test(u), "YouTube: " + u); } act("page:mine"); click(/^F\. Open a MusicXML/); await wait(500); must(SB.score(G).staves.length === 3 && /Twinkle/.test(SB.score(G).title) && G.store.scores.length === 3, "opened again: " + G.note); }
   act("page:score"); act("set:contrast", true); act("set:large", true); await shot("s7-contrast"); must(JSON.parse(localStorage.getItem(KEY)).scores.length === G.store.scores.length, "saved by itself"); return "OK " + G.store.scores.length + " scores, " + SB.score(G).bars.length + " bars";
 };
 run(SB.start(G));

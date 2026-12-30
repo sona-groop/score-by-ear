@@ -19,8 +19,10 @@ For Windows, Linux and Android, and it also runs in a web browser.
   rudiments written as notes, and an explanation of about a hundred marching words.
 - **Jazz**: scoops, falls, bends, shakes and ghost notes that you hear; progressions such as the blues in any key;
   scales for every chord; and a walking bass, piano or guitar chords and drums made from your chord symbols.
+- **Learn a song by ear**: open a sound file, play it slower with the same pitch, repeat a part, get hints, check what
+  you wrote, or let the app write a first draft of the notes. YouTube videos play in YouTube's own player.
 - **Tempo**: a beat of any note, slowly faster and slower, and a new speed made from the old one.
-- **71 instruments**, from piano, guitar and singers to strings, woodwinds, brass, mallets, timpani, drums a jazz rhythm section and a whole marching band. Clarinets, trumpets and
+- **71 instruments**, from piano, guitar and singers to strings, woodwinds, brass, mallets, timpani, drums, a jazz rhythm section and a whole marching band. Clarinets, trumpets and
   others are printed with the notes their players read.
 - **Signs**: staccato, accents, fermatas, trills, bowings, dynamics, getting louder and softer, tempo, repeats,
   first and second endings, D.C., D.S., coda, and rehearsal marks.
@@ -43,10 +45,18 @@ Three old songs, a study in two times, a street beat for a drumline and a blues 
 - Shift with the arrows: choose. Control C, X, V, Z, Y: copy, cut, paste, undo, and do again. R: repeat.
 - Space: play from here, or stop. P: from the start. V: read this bar. W: where am I. U: what sounds here.
 - M: marks. Y: dynamics. L: bars and repeats. K: key. T: time. Shift R: rhythm. Shift T: tempo. Z: theory. Shift M: marching band. Shift J: jazz.
+- Shift L: learn a song by ear. Shift P: play or stop the chosen part of the song while you write.
   I: instruments. Control L: words to sing.
 - Control S: print and save. Control O: my scores, and open a file.
 
 F1 is help, with all keys. On a phone, use the buttons below the notes.
+
+## Songs from a sound file
+
+Shift L opens MP3, WAV, OGG, FLAC and M4A files of up to 15 minutes. The written notes are a first draft. In our tests
+with music made by the app itself, one instrument alone came out about 90 percent right, and the melody of a small band
+about 70 percent. Real recordings are harder. Listen to the draft and correct it. YouTube does not let other programs
+take out the sound of a video, so hints and written notes need a sound file. Use music that you may use.
 
 ## Scores from Sibelius
 
@@ -63,7 +73,7 @@ Your screen reader, or the computer's or phone's own voice, or nothing. It is ma
 NVDA, JAWS and Narrator on Windows, and TalkBack on Android. Large text, high contrast and a picture of the music
 are there too.
 
-Everything is saved by itself, and stays on your device. Score by Ear never uses the internet. It makes all its
+Everything is saved by itself, and stays on your device. Only the YouTube player, which opens on a web page, uses the internet. It makes all its
 own sounds; there are no recordings in it.
 
 ## Install

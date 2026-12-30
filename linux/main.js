@@ -15,7 +15,7 @@ const HERE = GLib.path_get_dirname(System.programPath || System.programInvocatio
 const WWW = GLib.build_filenamev([HERE, "..", "www"]);
 const SILENT = !!GLib.getenv("BP_SILENT");   // tests: no speech, and every sound goes to a silent output
 function readText(path) { const [, bytes] = GLib.file_get_contents(path); return new TextDecoder().decode(bytes); }
-const { SBM, SBY, SBE, SB } = (0, eval)(["glyphs.js", "music.js", "theory.js", "march.js", "jazz.js", "synth.js", "engrave.js", "xml.js", "library.js", "score.js"].map(f => readText(GLib.build_filenamev([WWW, f])).replace(/^if \(typeof module.*$/m, "")).join("\n;\n") + "\n;({ SBM, SBY, SBE, SB })");
+const { SBM, SBY, SBE, SBW, SB } = (0, eval)(["glyphs.js", "music.js", "theory.js", "march.js", "jazz.js", "listen.js", "synth.js", "engrave.js", "xml.js", "library.js", "score.js"].map(f => readText(GLib.build_filenamev([WWW, f])).replace(/^if \(typeof module.*$/m, "")).join("\n;\n") + "\n;({ SBM, SBY, SBE, SBW, SB })");
 
 // ---- Files
 const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "score-by-ear"]), SAVE = GLib.build_filenamev([CONFIG_DIR, "save.json"]);
@@ -144,7 +144,9 @@ class Win {
       if (e.play) this.sounds.play(e.play);
       if (e.volume) this.sounds.loud(1);
       if (e.save) GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => { this.saveFile(e); return false; });
-      if (e.open) GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this.openFile(); return false; });
+      if (e.open) GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { if (e.open === "sound") this.openSound(); else this.openFile(); return false; });
+      if (e.work) GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 5, () => { this.run(SB.act(G, "work")); return false; });
+      if (e.tube) this.openTube(e.tube);
       if (e.quit) { GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this.quit(); return false; }); }
     }
     if (G.dirty) { G.dirty = false; writeSave(G.store); }
@@ -164,6 +166,34 @@ class Win {
       GLib.file_set_contents(GLib.build_filenamev([MUSIC_DIR, file]), SB.file(this.G, e, GLib.DateTime.new_now_local().format("%Y-%m-%d"))); answer = "Saved as " + file + ", in the folder Score by Ear in your music folder.";
     } catch (err) { logError(err, "save"); answer = "Sorry, the file could not be saved."; }
     this.run(SB.act(this.G, "saved", answer));
+  }
+  // Asks for a sound file. GStreamer turns any kind of sound into plain numbers, in a file of its own that is deleted at once.
+  openSound() {
+    let path = GLib.getenv("BP_SONG");
+    if (!path) {
+      const d = new Gtk.FileChooserDialog({ title: "Open a sound file", action: Gtk.FileChooserAction.OPEN, transient_for: this.win, modal: true }), some = new Gtk.FileFilter(), all = new Gtk.FileFilter(); d.add_button("_Cancel", Gtk.ResponseType.CANCEL); d.add_button("_Open", Gtk.ResponseType.ACCEPT); d.set_default_response(Gtk.ResponseType.ACCEPT);
+      some.set_name("Sound files"); some.add_mime_type("audio/*"); some.add_mime_type("video/*"); all.set_name("All files"); all.add_pattern("*"); d.add_filter(some); d.add_filter(all); const m = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_MUSIC); if (m) d.set_current_folder(m); if (d.run() === Gtk.ResponseType.ACCEPT) path = d.get_filename(); d.destroy();
+    }
+    if (!path) { this.run(SB.act(this.G, "heard", null)); return; } if (!Gst) { this.run(SB.act(this.G, "heard", { error: true })); return; }
+    const raw = GLib.build_filenamev([CACHE_DIR, "song.raw"]), name = GLib.path_get_basename(path); let pipe, watch = 0, done = false; GLib.mkdir_with_parents(CACHE_DIR, 0o700);
+    const end = bad => { if (done) return; done = true; if (watch) GLib.source_remove(watch); if (pipe) { pipe.get_bus().remove_signal_watch(); pipe.set_state(Gst.State.NULL); } let v = { error: true, long: bad === "long" }; if (!bad) try { const [, by] = GLib.file_get_contents(raw); v = { name, pcm: new Int16Array(by.buffer.slice(by.byteOffset, by.byteOffset + (by.length & ~1))) }; } catch (err) { logError(err, "sound file"); } try { Gio.File.new_for_path(raw).delete(null); } catch (err) { /* nothing there */ } this.run(SB.act(this.G, "heard", v)); };
+    try {
+      pipe = Gst.parse_launch('uridecodebin name=in caps="audio/x-raw" ! audioconvert ! audioresample ! audio/x-raw,format=S16LE,rate=48000,channels=1,layout=interleaved ! filesink name=out'); pipe.get_by_name("in").set_property("uri", Gio.File.new_for_path(path).get_uri()); pipe.get_by_name("out").set_property("location", raw);
+      const bus = pipe.get_bus(); bus.add_signal_watch(); bus.connect("message", (_b, m) => { if (m.type === Gst.MessageType.EOS) end(); else if (m.type === Gst.MessageType.ERROR) { const [err] = m.parse_error(); print("sound file: " + err.message); end("bad"); } });
+      watch = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => { let n = 0; try { n = Gio.File.new_for_path(raw).query_info("standard::size", 0, null).get_size(); } catch (err) { /* not yet */ } if (n > SBW.LONGEST * 96000) { watch = 0; end("long"); return false; } return true; }); this.status("Opening " + name + "."); pipe.set_state(Gst.State.PLAYING);
+    } catch (err) { logError(err, "sound file"); end("bad"); }
+  }
+  // YouTube's player wants to be on a web page. This serves that one page, to this computer only, and opens it in the web browser.
+  openTube(t) {
+    try {
+      if (!this.web) {
+        const files = { "/tube.html": "text/html", "/tube.js": "text/javascript", "/style.css": "text/css" }, web = new Gio.SocketService(), port = web.add_any_inet_port_loopback ? web.add_any_inet_port_loopback(null) : 0; let at = port;
+        if (!at) { const [, real] = web.add_address(new Gio.InetSocketAddress({ address: Gio.InetAddress.new_loopback(Gio.SocketFamily.IPV4), port: 0 }), Gio.SocketType.STREAM, Gio.SocketProtocol.TCP, null); at = real.get_port(); }
+        web.connect("incoming", (_s, con) => { con.get_input_stream().read_bytes_async(8192, GLib.PRIORITY_DEFAULT, null, (st, res) => { try { const m = /^GET (\/[\w.]*)(?:\?\S*)? HTTP/.exec(new TextDecoder().decode(st.read_bytes_finish(res).toArray())), type = m && files[m[1]]; let body = new Uint8Array(0); if (type) [, body] = GLib.file_get_contents(GLib.build_filenamev([WWW, m[1].slice(1)])); const head = new TextEncoder().encode("HTTP/1.1 " + (type ? "200 OK" : "404 Not Found") + "\r\nContent-Type: " + (type || "text/plain") + "; charset=utf-8\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n"), out = con.get_output_stream(); out.write_all(head, null); if (body.length) out.write_all(body, null); con.close(null); } catch (err) { /* the browser went away */ } }); return true; });
+        web.start(); this.web = web; this.webPort = at;
+      }
+      const url = "http://localhost:" + this.webPort + "/tube.html?v=" + t.id + (t.at ? "&t=" + t.at : ""); this.tubeUrl = url; if (!SILENT) Gio.AppInfo.launch_default_for_uri(url, null);
+    } catch (err) { logError(err, "YouTube"); this.run(SB.act(this.G, "saved", "Sorry, the web browser could not be opened.")); }
   }
   // Asks which MusicXML file, and opens it.
   openFile() {
@@ -264,7 +294,7 @@ class Win {
     if (!t) return; if (this.sounds.cur) this.duck(t); if (this.mode() === "voice") this.speak(t, !this.said);
   }
   // While the music plays, the picture goes with it.
-  markNow() { const c = this.sounds.cur; if (!c || !this.G.playing) { if (this.playPlace) { this.playPlace = null; this.fit(); } return; } const w = SBY.whereIs(c.R, this.sounds.position()), q = SBM.findIn(SB.score(this.G), this.G.st, this.G.v, w.bar, w.tick), o = this.playPlace; if (!o || o.bar !== q.bar || o.i !== q.i) { this.playPlace = q; this.fit(); } }
+  markNow() { const c = this.sounds.cur; if (!c || !this.G.playing || c.R.song) { if (this.playPlace) { this.playPlace = null; this.fit(); } return; } const w = SBY.whereIs(c.R, this.sounds.position()), q = SBM.findIn(SB.score(this.G), this.G.st, this.G.v, w.bar, w.tick), o = this.playPlace; if (!o || o.bar !== q.bar || o.i !== q.i) { this.playPlace = q; this.fit(); } }
   // ---- Keys
   onKey(ev) {
     const [, val] = ev.get_keyval(), [, code] = ev.get_keycode(), state = ev.get_state()[1], name = Gdk.keyval_name(val) || "", ctrl = !!(state & Gdk.ModifierType.CONTROL_MASK), shift = !!(state & Gdk.ModifierType.SHIFT_MASK), alt = !!(state & Gdk.ModifierType.MOD1_MASK);
@@ -294,9 +324,13 @@ async function selfTest(w) {
   w.press("space"); if (Gst) { must(w.sounds.cur, "plays"); await pause(1300); const p = w.sounds.position(); must(p > 0.5 && p < 2, "time goes on: " + p); must(w.playPlace, "the picture follows"); w.press("enter"); must(!w.sounds.cur && G.i > 0, "stops at the place of the music: " + G.i); w.press("ctrl+end"); w.press("space"); for (let i = 0; i < 160 && G.playing; i++) await pause(100); must(!w.sounds.cur && !G.playing, "ends by itself, after " + w.sounds.position()); w.press("ctrl+home"); }
   w.press("t"); must(w.shownId === "time", "time page"); w.nodes[0].f.set_active_id("3/4"); click(/^U\. Use this time/); must(w.shownId === "score" && S().bars[G.bar].m[0] === 3, "three four"); w.press("ctrl+l"); must(w.shownId === "words", "words page"); w.nodes.find(n => n.entry).entry.set_text("La la-la"); click(/^Put them/); must(/sung: /.test(SBM.describe(SB.cur(G))), "words: " + SBM.describe(SB.cur(G))); await shot("k3-words");
   w.act("page:mine"); await shot("k4-mine"); click(/^Example: Twinkle/); must(/Twinkle/.test(S().title), "example"); await shot("k5-example"); w.press("pagedown"); must(/Piano, right hand/.test(label()), "next staff: " + label()); w.press("u"); w.press("space"); if (Gst) { await pause(1200); must(w.sounds.cur && w.sounds.position() > 0.4, "a longer score plays"); await shot("k5-playing"); } w.press("space"); must(!w.sounds.cur, "stops");
-  for (const a of ["inst", "clef", "key", "time", "rhythm", "tempo", "theory", "march", "terms", "jazz", "changes", "rsection", "jterms", "harmony", "check", "roman", "scale", "rework", "marks", "dyn", "text", "chord", "words", "bars", "goto", "transpose", "mix", "details", "new", "export", "settings", "help"]) { w.act("page:" + a); must(w.nodes.length, a); await shot("k6-" + a); w.act("back"); if (w.shownId !== "score") w.act("page:score"); }
+  for (const a of ["inst", "clef", "key", "time", "rhythm", "tempo", "theory", "march", "terms", "listen", "ear", "writeout", "jazz", "changes", "rsection", "jterms", "harmony", "check", "roman", "scale", "rework", "marks", "dyn", "text", "chord", "words", "bars", "goto", "transpose", "mix", "details", "new", "export", "settings", "help"]) { w.act("page:" + a); must(w.nodes.length, a); await shot("k6-" + a); w.act("back"); if (w.shownId !== "score") w.act("page:score"); }
   w.press("ctrl+end"); w.press("3"); w.press("c"); w.press("ctrl+5"); must(/quintuplet/.test(label()), "a quintuplet: " + label()); w.press("ctrl+z"); w.press("z"); must(w.shownId === "theory" && /^H\. The harmony/.test(w.nodes[0].f.get_label ? w.nodes[0].f.get_label() : "H. The harmony"), "theory page"); click(/^H\. The harmony/); must(w.shownId === "harmony", "harmony page"); w.act("back"); w.act("back"); w.act("page:score"); w.press("shift+m"); must(w.shownId === "march", "marching page"); w.act("march:add"); w.press("d"); must(/Rim shot, /.test(label()), "a rim shot: " + label()); w.press("shift+m"); click(/^F\. Flam/); must(/flam/.test(label()), "a flam: " + label()); await shot("k6-drumline"); w.press("shift+m"); await shot("k6-march2"); w.act("page:score"); for (let i = 0; i < 3; i++) w.press("ctrl+z"); must(S().staves.length === 3, "the drumline is gone again: " + S().staves.length); w.press("ctrl+home"); w.act("page:export"); for (const [re, end] of [[/^P\. Sheet/, "pdf"], [/^X\. MusicXML/, "musicxml"], [/^M\. MIDI/, "mid"], [/^W\. Sound/, "wav"]]) { G.saved = ""; click(re); for (let i = 0; i < 100 && !G.saved; i++) await pause(100); must(new RegExp("^Saved as .*\\." + end).test(G.saved || ""), "saved " + end + ": " + G.saved); }
   GLib.setenv("BP_OPEN", GLib.build_filenamev([MUSIC_DIR, "Twinkle twinkle little star.musicxml"]), true); w.act("page:mine"); click(/^F\. Open a MusicXML/); await pause(400); must(S().staves.length === 3 && G.store.scores.length === 3 && /Twinkle/.test(S().title), "opened again: " + G.note);
+  if (Gst) {
+    if (!GLib.getenv("BP_SONG")) GLib.setenv("BP_SONG", GLib.build_filenamev([MUSIC_DIR, "Twinkle twinkle little star.wav"]), true); w.act("page:score"); w.press("shift+l"); must(w.shownId === "listen", "the song page"); click(/^F\. Open a sound file/); for (let i = 0; i < 200 && !G.song; i++) await pause(50); must(G.song && G.song.secs > 20, "a sound file is opened: " + G.note); await shot("k8-listen"); w.act("song:speed", "0.5"); w.act("song:play"); await pause(900); must(w.sounds.cur && w.sounds.position() > 0.3, "the song plays"); w.act("song:play"); must(!w.sounds.cur && G.song.at > 0.1 && G.song.at < 2, "and stops at " + G.song.at); w.nodes.filter(n => n.entry).forEach((n, i) => n.entry.set_text(["0", "0:08"][i] || "")); w.act("song:from"); must(G.song.b === 8, "a part"); w.act("page:ear"); click(/^F\. The first note/); for (let i = 0; i < 200 && !G.heard; i++) await pause(50); must(/The first note is/.test(G.note), "a hint: " + G.note); await shot("k8-ear"); w.act("page:writeout"); const many = G.store.scores.length; click(/^W\. Write it/); for (let i = 0; i < 200 && G.store.scores.length === many; i++) await pause(50); must(w.shownId === "score" && G.store.scores.length === many + 1, "the song is written: " + G.note); await shot("k8-written"); w.press("shift+p"); await pause(300); must(w.sounds.cur, "the song plays while you write"); w.press("shift+p"); must(!w.sounds.cur, "and stops"); w.act("page:mine"); w.act("open:2"); G.store.scores.splice(3); G.dirty = true; w.act("page:score");
+    w.act("page:listen"); w.nodes.filter(n => n.entry).pop().entry.set_text("https://youtu.be/dQw4w9WgXcQ?t=5"); w.act("tube"); must(/localhost:\d+\/tube\.html\?v=dQw4w9WgXcQ&t=5$/.test(w.tubeUrl || ""), "YouTube: " + w.tubeUrl); const conn = await new Promise((res, rej) => new Gio.SocketClient().connect_to_host_async("127.0.0.1", w.webPort, null, (c, r) => { try { res(c.connect_to_host_finish(r)); } catch (e) { rej(e); } })); conn.get_output_stream().write_all(new TextEncoder().encode("GET /tube.html?v=x HTTP/1.1\r\n\r\n"), null); const got = await new Promise(res => conn.get_input_stream().read_bytes_async(4096, 0, null, (s, r) => res(new TextDecoder().decode(s.read_bytes_finish(r).toArray())))); must(/^HTTP\/1\.1 200 OK/.test(got), "the YouTube page is served: " + got.slice(0, 80)); w.act("page:score");
+  }
   w.act("set:contrast", true); w.act("set:large", true); await shot("k7-contrast"); must(JSON.parse(readText(SAVE)).scores.length === 3, "saved by itself"); must(w.spoken.some(t => /^A 4, eighth/.test(t)), "the voice says the notes");
   print("SELFTEST OK " + G.store.scores.length + " scores, " + (w.sounds.pieces || 0) + " pieces of music, " + w.spoken.length + " lines spoken"); w.quit();
 }
