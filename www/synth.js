@@ -3,7 +3,7 @@
 // and MIDI files. No recordings are used. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 var SBY = (function () {
 "use strict";
-var M = typeof SBM !== "undefined" ? SBM : require("./music.js"), TH = typeof SBT !== "undefined" ? SBT : require("./theory.js"), RATE = 48000, TAU = Math.PI * 2, seed = 1;
+var M = typeof SBM !== "undefined" ? SBM : require("./music.js"), TH = typeof SBT !== "undefined" ? SBT : require("./theory.js"), KT = typeof SBK !== "undefined" ? SBK : require("./kits.js"), RATE = 48000, TAU = Math.PI * 2, seed = 1;
 function noise() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x3fffffff - 1; }
 var hz = function (n) { return 440 * Math.pow(2, (n - 69) / 12); };
 // Adds a fading sine wave. A turning pair of numbers makes it, which is much faster than Math.sin.
@@ -114,11 +114,12 @@ var CLICK = {
 };
 // Sounds that were made are kept, so the next time is quick. The oldest go when there are many.
 var made = new Map(), kept = 0;
-function tone(inst, n, secs) {
-  var len = Math.ceil(secs * 2) / 2, key = inst + "|" + n, have = made.get(key);
+// kit: { k: the kit of the staff, d: its kind }, only for drums
+function tone(inst, n, secs, kit) {
+  var drum = kit && kit.k && inst === "drums" ? KT.at(kit.k, kit.d, n) : null, len = Math.ceil(secs * 2) / 2, key = inst + "|" + n + (drum ? JSON.stringify(drum) : ""), have = made.get(key);
   if (have && have.secs >= len) { made.delete(key); made.set(key, have); return have.b; }
   if (have) { kept -= have.b.length; made.delete(key); }
-  seed = 1000 + (n | 0) * 77; var b = CLICK[n] ? CLICK[n]() : MAKE[inst](n, Math.ceil(len * RATE)); have = { b: b, secs: CLICK[n] ? 99 : len }; made.set(key, have); kept += b.length;
+  seed = 1000 + (n | 0) * 77; var b = drum ? KT.make(drum, Math.ceil(len * RATE), function (m, l) { seed = 1000 + m * 77; return MAKE.drums(m, l); }) : CLICK[n] ? CLICK[n]() : MAKE[inst](n, Math.ceil(len * RATE)); have = { b: b, secs: CLICK[n] ? 99 : len }; made.set(key, have); kept += b.length;
   while (kept > 24e6 && made.size > 1) { var k = made.keys().next().value; kept -= made.get(k).b.length; made.delete(k); }
   return b;
 }
@@ -173,7 +174,7 @@ function perform(S, o) {
       else if (x.g) { var many = x.g.n.length, all = w1 - w0, part = x.g.k === "p" ? all * (x.d ? 2 / 3 : 0.5) : Math.min(all * 0.5, 9 * many); x.g.n.forEach(function (n, i) { ev.push({ t: at + w0 + part * i / many, d: part / many, n: inst.drum ? M.drum(n, inst.drum)[1] : M.midi(n), v: M.clamp(Math.round(vel) - 6, 12, 127), st: st, s: inst.sound }); }); w0 += part; }
       x.n.forEach(function (n) {
         var m = inst.drum ? M.drum(n, inst.drum)[1] : M.midi(n), key = id + "." + m, on = at + w0, len = w1 - w0, old = ties[key]; if (old && Math.abs(old.end - (at + a)) < 1) { old.e.d = on + len * (n.l ? 1 : gate) - old.e.t; if (bend && /^(fall|doit|gliss)$/.test(bend)) { old.e.b = bend; old.e.far = far; } if (n.l) old.end = at + t; else delete ties[key]; return; }
-        var put = function (t0, d0, pitch) { var e = { t: t0, d: d0, n: pitch, v: M.clamp(Math.round(vel), 12, 127), st: st, s: inst.sound }; if (bend) { e.b = bend; if (far) e.far = far; } ev.push(e); return e; }, up = M.at(M.pos(n) + 1, 0), dn = M.at(M.pos(n) - 1, 0); up.a = M.keyAlter(J.k[0], up.s); dn.a = M.keyAlter(J.k[0], dn.s);
+        var put = function (t0, d0, pitch) { var e = { t: t0, d: d0, n: pitch, v: M.clamp(Math.round(vel), 12, 127), st: st, s: inst.sound }; if (s.kit && inst.drum) e.kit = { k: s.kit, d: inst.drum }; if (bend) { e.b = bend; if (far) e.far = far; } ev.push(e); return e; }, up = M.at(M.pos(n) + 1, 0), dn = M.at(M.pos(n) - 1, 0); up.a = M.keyAlter(J.k[0], up.s); dn.a = M.keyAlter(J.k[0], dn.s);
         if (x.tr === 4) { var c4 = Math.max(3, Math.round(len / 5)); for (var g4 = 0; g4 < c4; g4++) { var e4 = put(on + g4 * len / c4, 24, m); if (g4) e4.v = M.clamp(Math.round(vel * 0.62), 12, 127); } } else if (x.tr && !n.l) { var e0 = Math.min(96, x.b) / Math.pow(2, x.tr) * M.fac(x) * R, c0 = Math.max(1, Math.round(len / e0)); for (var g0 = 0; g0 < c0; g0++) put(on + g0 * len / c0, len / c0 * 0.95, m); } else if (inst.drum) put(on, inst.drum === "c" ? Math.min(len, 60) : /^(103|110|111|114)$/.test(m) ? Math.max(len, 192) : Math.max(len, 24), m); else if (has("trill") && len >= 48) { var k = Math.floor(len / 14), one = len / k; for (var i = 0; i < k; i++) put(on + i * one, one, i % 2 ? M.midi(up) : m); } else if (has("mordent") && len >= 48) { put(on, 10, m); put(on + 10, 10, M.midi(dn)); put(on + 20, (len - 20) * gate, m); } else if (has("turn") && len >= 48) { var u = Math.min(16, len / 5); put(on, u, M.midi(up)); put(on + u, u, m); put(on + 2 * u, u, M.midi(dn)); put(on + 3 * u, (len - 3 * u) * gate, m); }
         else { var e = put(on, len * (n.l ? 1 : gate), m); if (n.l) ties[key] = { e: e, end: at + t }; }
       });
@@ -186,7 +187,7 @@ function swing(S, t) { if (!S.swing) return t; var u = S.swing === 16 ? 24 : 48,
 function strong(m, t) { if (!Array.isArray(m[2])) return false; var e = 0; return M.groups(m).some(function (g) { var y = Math.abs(e - t) < 0.01; e += g; return y; }); }
 // Ticks into seconds, with every tempo and fermata on the way.
 function clock(P) { return function (t) { var s = 0; for (var i = 0; i < P.tempos.length; i++) { var a = P.tempos[i], b = P.tempos[i + 1], e = b ? Math.min(t, b[0]) : t; if (e > a[0]) s += (e - a[0]) * 60 / 96 / a[1]; for (var h = 0; h < P.holds.length; h++) { var y = P.holds[h][0]; if (y > a[0] && (!b || y <= b[0]) && y <= t + 0.5) s += P.holds[h][1] * 60 / 96 / a[1]; } if (!b || t <= b[0]) break; } return s; }; }
-function ready(S, o) { var P = perform(S, o), c = clock(P); return { ev: P.ev.map(function (e) { var a = c(e.t); return { t: a, d: Math.max(0.04, c(e.t + e.d - 1) - a), n: e.n, v: e.v, st: e.st, s: e.s, b: e.b, far: e.far }; }), secs: c(P.end), start: c(P.start), map: P.map.map(function (m) { return [c(m[0]), m[1]]; }), ticks: P, vol: S.staves.map(function (s) { return s.vol; }) }; }
+function ready(S, o) { var P = perform(S, o), c = clock(P); return { ev: P.ev.map(function (e) { var a = c(e.t); return { t: a, d: Math.max(0.04, c(e.t + e.d - 1) - a), n: e.n, v: e.v, st: e.st, s: e.s, b: e.b, far: e.far, kit: e.kit }; }), secs: c(P.end), start: c(P.start), map: P.map.map(function (m) { return [c(m[0]), m[1]]; }), ticks: P, vol: S.staves.map(function (s) { return s.vol; }) }; }
 // Where the music is after so many seconds: { bar, tick }
 function whereIs(R, sec) { if (R.song) return { bar: 0, tick: 0 }; var c = clock(R.ticks), lo = R.ticks.start, hi = R.ticks.end; for (var i = 0; i < 24; i++) { var mid = (lo + hi) / 2; if (c(mid) <= sec) lo = mid; else hi = mid; } var m = R.ticks.map, k = 0; while (k < m.length - 1 && m[k + 1][0] <= lo + 0.2) k++; return { bar: m[k][1], tick: Math.max(0, lo + 0.2 - m[k][0] + m[k][2]) }; }
 // A little room around the sound: four echoes that never meet at the same time.
@@ -196,17 +197,17 @@ function render(R, from, to) {
   if (R.song) return (typeof SBW !== "undefined" ? SBW : require("./listen.js")).render(R, from, to);
   from = from || 0; to = to === undefined ? R.secs + 2.5 : to; var pre = Math.min(from, 1.2), a0 = Math.round((from - pre) * RATE), cut = Math.round(from * RATE) - a0, n = Math.round(to * RATE) - a0, l = new Float32Array(n), r = new Float32Array(n), many = R.vol.length;
   R.ev.forEach(function (e) {
-    var tail = Math.round((TAIL[e.s] || 0.12) * RATE), at = Math.round(e.t * RATE) - a0, hold = Math.round(e.d * RATE); if (at >= n || at + hold + tail <= 0) return; var b, g, pan;
-    if (e.st < 0) { b = tone("click", e.n, 0); hold = b.length; tail = 1; g = 0.5; pan = 0; } else { b = tone(e.s, e.n, (e.d + tail / RATE) * (e.b ? 1.7 : 1)); if (e.b) b = bent(b, hold + tail, e.b, e.d, e.far); g = Math.pow(e.v / 90, 1.6) * LEVEL[e.s] * R.vol[e.st] / 80; pan = many > 2 ? (e.st / (many - 1) - 0.5) * 0.7 : M.clamp((e.n - 62) / 70, -0.35, 0.35); }
+    var tail = Math.round((e.kit ? 1.2 : TAIL[e.s] || 0.12) * RATE), at = Math.round(e.t * RATE) - a0, hold = Math.round(e.d * RATE); if (at >= n || at + hold + tail <= 0) return; var b, g, pan;
+    if (e.st < 0) { b = tone("click", e.n, 0); hold = b.length; tail = 1; g = 0.5; pan = 0; } else { b = tone(e.s, e.n, (e.d + tail / RATE) * (e.b ? 1.7 : 1), e.kit); if (e.b) b = bent(b, hold + tail, e.b, e.d, e.far); g = Math.pow(e.v / 90, 1.6) * LEVEL[e.s] * R.vol[e.st] / 80; pan = many > 2 ? (e.st / (many - 1) - 0.5) * 0.7 : M.clamp((e.n - 62) / 70, -0.35, 0.35); }
     if (at < 0) { if (-at >= b.length) return; b = b.subarray(-at); hold += at; at = 0; if (hold < 0) { b = b.subarray(0, Math.max(0, tail + hold)); g *= Math.max(0, 1 + hold / tail); tail = Math.max(1, tail + hold); hold = 0; } } lay(l, r, b, at, hold, tail, g, pan);
   });
   room(l, r); var all = 1.1 / Math.sqrt(Math.max(1, many / 4)); for (var z = 0; z < n; z++) { l[z] *= all; r[z] *= all; } soften(l, r); return { l: l.subarray(cut), r: r.subarray(cut) };
 }
 // A few notes, one after another or together: [[when, [notes], how long, loudness], ...] in seconds.
-function notes(list, inst) {
+function notes(list, inst, kit) {
   var end = 0; list.forEach(function (x) { end = Math.max(end, x[0] + x[2]); });
   var n = Math.ceil((end + 0.4) * RATE), l = new Float32Array(n), r = new Float32Array(n), tail = Math.round(0.3 * RATE);
-  list.forEach(function (x) { x[1].forEach(function (m, i) { var one = tone(inst, m, (x[2] + 0.3) * (x[4] ? 1.7 : 1)); if (x[4]) one = bent(one, Math.round((x[2] + 0.3) * RATE), x[4], x[2], 0); lay(l, r, one, Math.round(x[0] * RATE), Math.round(x[2] * RATE), tail, (x[3] || 0.9) * LEVEL[inst], M.clamp((m - 62) / 60, -0.35, 0.35)); }); });
+  list.forEach(function (x) { x[1].forEach(function (m, i) { var one = tone(inst, m, (x[2] + 0.3) * (x[4] ? 1.7 : 1), x[5] ? x[5][i] : kit); if (x[4]) one = bent(one, Math.round((x[2] + 0.3) * RATE), x[4], x[2], 0); lay(l, r, one, Math.round(x[0] * RATE), Math.round(x[2] * RATE), tail, (x[3] || 0.9) * LEVEL[inst], M.clamp((m - 62) / 60, -0.35, 0.35)); }); });
   soften(l, r); return { l: l, r: r };
 }
 // The app's own short sounds.
@@ -226,7 +227,8 @@ function midi(S) {
   var name = function (s) { var c = str(s).slice(0, 100); return [0, 0, [0xff, 3, c.length].concat(c)]; }, head = [name(S.title || "Score")];
   P.tempos.forEach(function (t) { var us = Math.round(6e7 / t[1]); head.push([Math.round(t[0] * X), 1, [0xff, 0x51, 3, us >> 16, (us >> 8) & 255, us & 255]]); }); P.meters.forEach(function (t) { head.push([Math.round(t[0] * X), 0, [0xff, 0x58, 4, t[1][0], Math.round(Math.log(t[1][1]) / Math.LN2), 24, 8]]); });
   var k = M.info(S)[0].k; head.push([0, 0, [0xff, 0x59, 2, k[0] & 255, /^(minor|dorian|phrygian|locrian)$/.test(k[1]) ? 1 : 0]]); var tracks = [track(head)];
-  S.staves.forEach(function (s, st) { var c = st % 15; if (c >= 9) c++; if (M.INST[s.inst].drum) c = 9; var slides = c !== 9 && P.ev.some(function (e) { return e.st === st && e.b; }), clock1 = clock(P), list = [name(s.name), [0, 1, [0xc0 | c, M.INST[s.inst].program]], [0, 1, [0xb0 | c, 7, Math.min(127, Math.round(s.vol * 1.25))]]].concat(slides ? [[0, 1, [0xb0 | c, 101, 0]], [0, 1, [0xb0 | c, 100, 0]], [0, 1, [0xb0 | c, 6, 12]]] : []); P.ev.forEach(function (e) { if (e.st !== st) return; var a = Math.round(e.t * X), nn = c === 9 ? M.gm(e.n) : e.n; list.push([a, 3, [0x90 | c, nn, e.v]]); list.push([a + Math.max(20, Math.round(e.d * X) - 4), 2, [0x80 | c, nn, 0]]); if (e.b && slides) { var secs = clock1(e.t + e.d) - clock1(e.t), wheel = function (h) { var y = M.clamp(Math.round(8192 + h / 12 * 8192), 0, 16383); return [0xe0 | c, y & 127, y >> 7]; }; for (var q = 0; q < 24; q++) list.push([a + Math.round(e.d * X * q / 24), 2.5, wheel(curve(e.b, secs * q / 24, secs, e.far))]); list.push([a + Math.round(e.d * X), 1, wheel(0)]); } }); tracks.push(track(list)); });
+  var set = 0; S.staves.forEach(function (s) { if (s.kit && M.INST[s.inst].drum === "d") set = set || KT.kit("d", s.kit.id)[4]; });
+  S.staves.forEach(function (s, st) { var c = st % 15; if (c >= 9) c++; if (M.INST[s.inst].drum) c = 9; var slides = c !== 9 && P.ev.some(function (e) { return e.st === st && e.b; }), clock1 = clock(P), list = [name(s.name), [0, 1, [0xc0 | c, c === 9 ? set : M.INST[s.inst].program]], [0, 1, [0xb0 | c, 7, Math.min(127, Math.round(s.vol * 1.25))]]].concat(slides ? [[0, 1, [0xb0 | c, 101, 0]], [0, 1, [0xb0 | c, 100, 0]], [0, 1, [0xb0 | c, 6, 12]]] : []); P.ev.forEach(function (e) { if (e.st !== st) return; var a = Math.round(e.t * X), nn = c === 9 ? M.gm(e.n) : e.n; list.push([a, 3, [0x90 | c, nn, e.v]]); list.push([a + Math.max(20, Math.round(e.d * X) - 4), 2, [0x80 | c, nn, 0]]); if (e.b && slides) { var secs = clock1(e.t + e.d) - clock1(e.t), wheel = function (h) { var y = M.clamp(Math.round(8192 + h / 12 * 8192), 0, 16383); return [0xe0 | c, y & 127, y >> 7]; }; for (var q = 0; q < 24; q++) list.push([a + Math.round(e.d * X * q / 24), 2.5, wheel(curve(e.b, secs * q / 24, secs, e.far))]); list.push([a + Math.round(e.d * X), 1, wheel(0)]); } }); tracks.push(track(list)); });
   return Uint8Array.from(str("MThd").concat([0, 0, 0, 6, 0, 1, tracks.length >> 8, tracks.length & 255, TPQ >> 8, TPQ & 255], tracks.reduce(function (a, t) { return a.concat(t); }, [])));
 }
 return { RATE: RATE, LEVEL: LEVEL, UI: Object.keys(UI), tone: tone, perform: perform, ready: ready, whereIs: whereIs, render: render, notes: notes, ui: ui, wavFloat: wavFloat, wav24: wav24, midi: midi };

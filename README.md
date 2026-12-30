@@ -21,6 +21,8 @@ For Windows, Linux and Android, and it also runs in a web browser.
   scales for every chord; and a walking bass, piano or guitar chords and drums made from your chord symbols.
 - **Learn a song by ear**: open a sound file, play it slower with the same pitch, repeat a part, get hints, check what
   you wrote, or let the app write a first draft of the notes. YouTube videos play in YouTube's own player.
+- **Drum kits**: jazz, bebop, brushes, rock, funk, old drum machines and more; snare lines, bass lines in five other sets of sizes,
+  tenors, cymbals and congas; and your own kits, where you change every drum.
 - **Tempo**: a beat of any note, slowly faster and slower, and a new speed made from the old one.
 - **71 instruments**, from piano, guitar and singers to strings, woodwinds, brass, mallets, timpani, drums, a jazz rhythm section and a whole marching band. Clarinets, trumpets and
   others are printed with the notes their players read.
@@ -44,7 +46,7 @@ Three old songs, a study in two times, a street beat for a drumline and a blues 
 - Left, Right: note by note. With Control: bar by bar. Page Up, Page Down: other staffs. N: go to a bar.
 - Shift with the arrows: choose. Control C, X, V, Z, Y: copy, cut, paste, undo, and do again. R: repeat.
 - Space: play from here, or stop. P: from the start. V: read this bar. W: where am I. U: what sounds here.
-- M: marks. Y: dynamics. L: bars and repeats. K: key. T: time. Shift R: rhythm. Shift T: tempo. Z: theory. Shift M: marching band. Shift J: jazz.
+- M: marks. Y: dynamics. L: bars and repeats. K: key. T: time. Shift R: rhythm. Shift T: tempo. Z: theory. Shift M: marching band. Shift J: jazz. Shift K: drum kits.
 - Shift L: learn a song by ear. Shift P: play or stop the chosen part of the song while you write.
   I: instruments. Control L: words to sing.
 - Control S: print and save. Control O: my scores, and open a file.
